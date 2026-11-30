@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parkour entre edifícios · Física em Movimento</title>
+  <meta name="description" content="Simulador de saltos de parkour entre prédios: lançamento oblíquo, contas passo a passo, fluxograma e validação.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script type="module" src="js/sims/parkour.js"></script>
+</head>
+<body data-topico="parkour">
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="Física em Movimento: página inicial">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#131a30"/><path d="M5 24 Q16 -2 27 24" fill="none" stroke="#3dd6ff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 4"/><circle cx="5" cy="24" r="3" fill="#ff8a3d"/><circle cx="27" cy="24" r="3" fill="#ff4d6d"/></svg>
+        <span class="brand-text">Física em Movimento</span>
+      </a>
+      <nav class="nav-links" aria-label="Tópicos">
+        <a href="parkour.html" data-t="parkour" aria-current="page">Parkour</a>
+        <a href="drone.html" data-t="drone">Drone</a>
+        <a href="colisao.html" data-t="colisao">Colisão</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <header class="page-head">
+      <p class="eyebrow">Tópico 1 · Lançamento de projétil</p>
+      <h1>Saltos de parkour entre edifícios</h1>
+      <p class="lead">Escolhe a velocidade e o ângulo do salto e as alturas dos prédios. Será que o praticante chega ao outro telhado ou cai no vão?</p>
+    </header>
+
+    <!-- ============ SIMULADOR (sempre visível) ============ -->
+    <section class="sim" aria-label="Simulador">
+      <aside class="panel controls">
+        <h2 class="panel-title">Dados do salto</h2>
+        <div id="controlos" class="controls"></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-simular" type="button">▶ Simular</button>
+          <button class="btn btn-ghost" id="btn-repor" type="button">Repor</button>
+        </div>
+        <p class="form-msg" id="msg" role="alert"></p>
+      </aside>
+
+      <div class="stage">
+        <div class="challenge-hud" id="hud" hidden></div>
+        <div class="canvas-wrap">
+          <canvas id="canvas" role="img" aria-label="Animação do salto entre dois prédios, desenhados à escala"></canvas>
+        </div>
+        <div class="result" id="resultado" aria-live="polite"></div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </section>
+
+    <!-- ============ SEPARADORES ============ -->
+    <section class="tabs-wrap" aria-label="Detalhes">
+      <div class="tabs" role="tablist" aria-label="Secções do tópico">
+        <button class="tab" role="tab" id="t-sim" data-tab="sim" aria-controls="p-sim" aria-selected="true">Simulador</button>
+        <button class="tab" role="tab" id="t-contas" data-tab="contas" aria-controls="p-contas" aria-selected="false">Contas passo a passo</button>
+        <button class="tab" role="tab" id="t-fluxo" data-tab="fluxo" aria-controls="p-fluxo" aria-selected="false">Fluxograma</button>
+        <button class="tab" role="tab" id="t-valid" data-tab="valid" aria-controls="p-valid" aria-selected="false">Validação</button>
+        <button class="tab" role="tab" id="t-desafio" data-tab="desafio" aria-controls="p-desafio" aria-selected="false">Desafio</button>
+      </div>
+
+      <!-- Simulador: a física por trás -->
+      <div class="tabpanel" role="tabpanel" id="p-sim" aria-labelledby="t-sim">
+        <div class="two-col">
+          <div class="card physics-box">
+            <h2>A física por trás</h2>
+            <p>Depois de saltar, a única força que atua no praticante é o <strong>peso</strong> (desprezamos a resistência do ar). Por isso, na <strong>horizontal</strong> não há aceleração e ele avança com velocidade constante, enquanto na <strong>vertical</strong> tem uma aceleração constante <span data-tex="g = 9{,}81\ \text{m/s}^2"></span> para baixo.</p>
+            <p>A combinação dos dois movimentos dá uma <strong>parábola</strong>. Para saber se chega, basta calcular <strong>a que altura passa na vertical da borda</strong> do outro prédio e compará-la com a altura desse prédio.</p>
+            <p class="note">Modelo: o praticante é tratado como um ponto (os pés) e o telhado de chegada é suficientemente comprido. Com θ = 0 e prédios da mesma altura, ele cai sempre um pouco: a gravidade começa a puxá-lo para baixo logo no instante em que sai.</p>
+          </div>
+          <div class="card physics-box">
+            <h2>Equações</h2>
+            <div class="eq-list">
+              <div data-tex="v_x = v_0\cos\theta \qquad v_{y0} = v_0\sin\theta" data-display></div>
+              <div data-tex="x(t) = v_0\cos\theta\cdot t" data-display></div>
+              <div data-tex="y(t) = h_1 + v_0\sin\theta\cdot t - \tfrac{1}{2}\,g\,t^2" data-display></div>
+              <div data-tex="t_d = \dfrac{d}{v_0\cos\theta} \quad\Rightarrow\quad \text{chega se } y(t_d) \ge h_2" data-display></div>
+              <div data-tex="v = \sqrt{v_x^2 + v_y^2},\qquad v_y = v_0\sin\theta - g\,t" data-display></div>
+            </div>
+            <p class="small muted" style="margin-top: var(--s-4)">Dica: o desenho está à escala. A régua da esquerda mostra a altura real em metros e a distância <em>d</em> aparece cotada entre os prédios.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contas -->
+      <div class="tabpanel" role="tabpanel" id="p-contas" aria-labelledby="t-contas" hidden>
+        <h2>Contas passo a passo</h2>
+        <p class="muted">As contas são feitas com os valores da última simulação e atualizam-se sempre que carregas em <strong>Simular</strong>.</p>
+        <ol class="steps" id="passos"></ol>
+      </div>
+
+      <!-- Fluxograma -->
+      <div class="tabpanel" role="tabpanel" id="p-fluxo" aria-labelledby="t-fluxo" hidden>
+        <h2>Fluxograma e pseudo-código</h2>
+        <p class="muted">O algoritmo tem só uma decisão: <strong>a altura na borda é maior ou igual a h₂?</strong> Dá para desenhar no quadro em 2 minutos.</p>
+        <div class="two-col">
+          <div class="card"><div class="card-head">Fluxograma</div><div class="flow" id="fluxograma"></div></div>
+          <div class="card"><div class="card-head">Pseudo-código</div>
+<pre class="pseudo" id="pseudo">INÍCIO
+  LER v0, θ, h1, h2, d
+  g ← 9,81
+  vx ← v0 · cos(θ)
+  vy0 ← v0 · sin(θ)
+  td ← d / vx               // chega à borda
+  yd ← h1 + vy0·td − ½·g·td²
+  SE yd ≥ h2 ENTÃO
+     t ← (vy0 + √(vy0² + 2g(h1 − h2))) / g
+     x ← vx · t             // aterragem
+     vy ← vy0 − g · t
+     v ← √(vx² + vy²)       // impacto
+     hmax ← h1 + vy0² / (2g)
+     ESCREVER "Chegou!", t, x, v, hmax
+     SE hmax − h2 > 3,5 ENTÃO
+        ESCREVER "Aterragem perigosa"
+     FIM SE
+  SENÃO
+     ESCREVER "Caiu!", faltou h2 − yd
+  FIM SE
+FIM</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Validação -->
+      <div class="tabpanel" role="tabpanel" id="p-valid" aria-labelledby="t-valid" hidden>
+        <h2>Exemplos de validação</h2>
+        <p class="muted">A coluna <strong>Resultado</strong> é calculada agora mesmo pelo algoritmo do simulador e os testes automáticos confirmam que bate certo com a explicação. Carrega num exemplo para o ver animado.</p>
+        <div class="table-wrap">
+          <table class="valid">
+            <thead><tr><th>Caso</th><th>Entradas</th><th>Resultado</th><th>Porque é fisicamente coerente</th><th></th></tr></thead>
+            <tbody id="tabela-validacao"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Desafio -->
+      <div class="tabpanel" role="tabpanel" id="p-desafio" aria-labelledby="t-desafio" hidden>
+        <div class="challenge-grid">
+          <div class="card challenge-card">
+            <h2>Modo desafio: chega ao outro lado!</h2>
+            <ol>
+              <li>São gerados prédios com alturas e distâncias aleatórias (ficam bloqueadas).</li>
+              <li>Só podes escolher a <strong>velocidade</strong> e o <strong>ângulo</strong>.</li>
+              <li>Chegar vale <strong>100 pontos</strong>, e se a aterragem for segura ganhas mais <strong>50</strong>. Cada acerto seguido multiplica os pontos.</li>
+              <li>Tens <strong>3 vidas</strong>. Cada queda tira uma.</li>
+            </ol>
+            <button class="btn btn-primary" id="btn-desafio" type="button">Começar desafio</button>
+          </div>
+          <div class="card challenge-card">
+            <h3>Placar</h3>
+            <div class="stats score-board" id="placar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="page-nav" aria-label="Navegação entre tópicos">
+      <a class="btn" href="index.html">← Voltar</a>
+      <a class="btn" href="drone.html">Próximo tópico: Drone →</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">Física em Movimento · Trabalho de Física · Universidade Lusófona</footer>
+</body>
+</html>

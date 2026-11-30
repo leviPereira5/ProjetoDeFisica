@@ -204,20 +204,24 @@ function fmtCurto(v) {
 export function prepararCanvas(canvas, aoRedimensionar = () => {}) {
   const ctx = canvas.getContext('2d');
   const info = { ctx, w: 0, h: 0, dpr: 1 };
-  const ajustar = () => {
+  const ajustar = (avisar = true) => {
     const r = canvas.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = Math.round(r.width * dpr);
-    canvas.height = Math.round(r.height * dpr);
+    const w = Math.round(r.width * dpr);
+    const h = Math.round(r.height * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     info.w = r.width;
     info.h = r.height;
     info.dpr = dpr;
-    aoRedimensionar(info);
+    if (avisar) aoRedimensionar(info);
   };
-  new ResizeObserver(ajustar).observe(canvas);
-  ajustar();
+  ajustar(false); // tamanho certo já, sem chamar o desenho antes de quem chamou estar pronto
+  new ResizeObserver(() => ajustar(true)).observe(canvas);
   return info;
 }
 
