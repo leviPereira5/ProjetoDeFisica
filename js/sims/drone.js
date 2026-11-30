@@ -167,7 +167,7 @@ function desenharCena(ctx, L, p) {
   ctx.restore();
 
   // vento (estrias decorativas)
-  if (p.vento > 0) {
+  if (p.vento > 0 && !ui.prefereMenosMovimento()) {
     ctx.save();
     ctx.lineWidth = 1.5;
     ctx.lineCap = 'round';
@@ -397,7 +397,8 @@ iniciarEstrias();
 ui.animar((dt) => {
   const p = parametros();
   const calmo = ui.prefereMenosMovimento();
-  if (!calmo && !estado.caiu) estado.anguloHelice += (p.omega * 0.025) * dt;
+  // as hélices rodam sempre (a rapidez mostra ω); só as estrias de vento são decorativas
+  if (!estado.caiu) estado.anguloHelice += (p.omega * 0.025) * dt;
   if (!calmo && p.vento > 0) {
     for (const q of estado.estrias) {
       q.x += dt * (0.25 + p.vento * 0.08);
@@ -495,6 +496,7 @@ function mostrarStatsAoVivo(p, e) {
 }
 
 function explosao() {
+  if (ui.prefereMenosMovimento()) return; // efeito decorativo
   const L = layout();
   const cx = L.cena.x + L.cena.w * 0.56;
   for (let i = 0; i < 40; i++) {

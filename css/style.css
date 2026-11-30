@@ -446,13 +446,18 @@ input[type="range"]:disabled { cursor: not-allowed; }
 .stat:nth-child(4) { animation-delay: 120ms; }
 .stat:nth-child(5) { animation-delay: 160ms; }
 .stat:nth-child(6) { animation-delay: 200ms; }
+.stat { min-width: 0; }
 .stat-value {
-  font: 600 var(--fs-stat) / 1.1 var(--font-mono);
+  display: flex;
+  flex-wrap: wrap; /* a unidade passa para baixo se não couber */
+  align-items: baseline;
+  column-gap: 0.25em;
+  font: 600 var(--fs-stat) / 1.15 var(--font-mono);
   color: var(--text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.stat-value small { font-size: 0.55em; color: var(--text-muted); margin-left: 0.25em; font-weight: 500; }
+.stat-value small { font-size: 0.55em; color: var(--text-muted); font-weight: 500; }
 .stat-label { margin-top: var(--s-1); font-size: var(--fs-xs); color: var(--text-muted); }
 .stat-extra { margin-top: var(--s-1); font: 500 var(--fs-xs) var(--font-mono); color: var(--text-dim); }
 .stat.is-ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }

@@ -436,6 +436,7 @@ function desenharParticulas(ctx, v) {
 }
 
 function criarParticulas(x, y, cor, n, forca) {
+  if (ui.prefereMenosMovimento()) return; // efeito decorativo
   for (let i = 0; i < n; i++) {
     const ang = Math.PI * (0.1 + 0.8 * Math.random());
     const vel = forca * (0.4 + Math.random());
@@ -488,13 +489,8 @@ function simular() {
   mostrarContas(p, estado.analise);
 
   estado.pararAnim?.();
-  if (ui.prefereMenosMovimento()) {
-    estado.t = estado.analise.tVoo;
-    estado.fase = 'fim';
-    terminarVoo();
-    desenhar();
-    return;
-  }
+  // A animação do salto é o próprio conteúdo (e é pedida pelo utilizador), por isso corre
+  // sempre. Com "reduzir movimento" só se tiram os efeitos decorativos (partículas).
   if (estado.desafio.ativo) el.simular.disabled = true;
   mostrarPalcoSeEscondido();
   estado.pararAnim = ui.animar(passoAnimacao);
@@ -557,11 +553,6 @@ function terminarVoo() {
     criarParticulas(a.xFinal, 0, 'rgba(200,210,235,0.85)', 18, 3);
   }
   mostrarResultadoFinal(p, a);
-  if (ui.prefereMenosMovimento()) {
-    estado.particulas = [];
-    if (estado.queda) estado.queda = { y: 0, vy: 0, noChao: true };
-    if (estado.desafio.ativo) aposJogadaDesafio();
-  }
 }
 
 function mostrarResultadoFinal(p, a) {

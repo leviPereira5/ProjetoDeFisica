@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colisão entre carros · Física em Movimento</title>
+  <meta name="description" content="Simulador de colisões entre dois carros num videojogo: conservação do momento linear, restituição e game loop.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script type="module" src="js/sims/colisao.js"></script>
+</head>
+<body data-topico="colisao">
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="Física em Movimento: página inicial">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#131a30"/><path d="M5 24 Q16 -2 27 24" fill="none" stroke="#3dd6ff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 4"/><circle cx="5" cy="24" r="3" fill="#ff8a3d"/><circle cx="27" cy="24" r="3" fill="#ff4d6d"/></svg>
+        <span class="brand-text">Física em Movimento</span>
+      </a>
+      <nav class="nav-links" aria-label="Tópicos">
+        <a href="parkour.html" data-t="parkour">Parkour</a>
+        <a href="drone.html" data-t="drone">Drone</a>
+        <a href="colisao.html" data-t="colisao" aria-current="page">Colisão</a>
+      </nav>
+    </div>
+  </header>
+
+    <main class="container">
+    <header class="page-head">
+      <p class="eyebrow">Tópico 3 · Conservação do momento linear</p>
+      <h1>Colisão entre dois carros num videojogo</h1>
+      <p class="lead">Escolhe as massas, as velocidades e quão "elástico" é o choque. O simulador corre como um jogo: frame a frame, move os carros, verifica se se tocam e, se sim, aplica a física do choque.</p>
+    </header>
+
+    <!-- ============ SIMULADOR (sempre visível) ============ -->
+    <section class="sim" aria-label="Simulador">
+      <aside class="panel controls">
+        <h2 class="panel-title">Dados do choque</h2>
+        <div id="controlos" class="controls"></div>
+        <div class="chip-group" aria-label="Atalhos para o coeficiente de restituição">
+          <button class="chip" type="button" data-e="0">Ficam colados (e = 0)</button>
+          <button class="chip" type="button" data-e="1">Elástico (e = 1)</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="travar" checked> Travar depois do choque (μ = 0,7)</label>
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-simular" type="button">▶ Simular</button>
+          <button class="btn btn-ghost" id="btn-repor" type="button">Repor</button>
+        </div>
+        <p class="form-msg" id="msg" role="alert"></p>
+        <p class="small muted" style="margin:0">Sinal da velocidade: <strong>+</strong> = para a direita (→), <strong>−</strong> = para a esquerda (←).</p>
+      </aside>
+
+      <div class="stage">
+        <div class="challenge-hud" id="hud" hidden></div>
+        <div class="canvas-wrap">
+          <canvas id="canvas" role="img" aria-label="Dois carros vistos de cima numa estrada, com velocímetros e setas de velocidade"></canvas>
+        </div>
+        <div class="result" id="resultado" aria-live="polite"></div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </section>
+
+    <!-- ============ SEPARADORES ============ -->
+    <section class="tabs-wrap" aria-label="Detalhes">
+      <div class="tabs" role="tablist" aria-label="Secções do tópico">
+        <button class="tab" role="tab" id="t-sim" data-tab="sim" aria-controls="p-sim" aria-selected="true">Simulador</button>
+        <button class="tab" role="tab" id="t-contas" data-tab="contas" aria-controls="p-contas" aria-selected="false">Contas passo a passo</button>
+        <button class="tab" role="tab" id="t-fluxo" data-tab="fluxo" aria-controls="p-fluxo" aria-selected="false">Fluxograma</button>
+        <button class="tab" role="tab" id="t-valid" data-tab="valid" aria-controls="p-valid" aria-selected="false">Validação</button>
+        <button class="tab" role="tab" id="t-desafio" data-tab="desafio" aria-controls="p-desafio" aria-selected="false">Desafio</button>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-sim" aria-labelledby="t-sim">
+        <div class="two-col">
+          <div class="card physics-box">
+            <h2>A física por trás</h2>
+            <p>Durante o choque, as forças que um carro faz no outro são <strong>iguais e opostas</strong> (3.ª lei de Newton). Por isso o <strong>momento linear total</strong> <span data-tex="p = m_1 v_1 + m_2 v_2"></span> é o mesmo antes e depois do choque.</p>
+            <p>Só a conservação do momento não chega para saber as duas velocidades finais. Junta-se o <strong>coeficiente de restituição</strong> <span data-tex="e"></span>: com <span data-tex="e = 0"></span> os carros ficam colados (choque perfeitamente inelástico), com <span data-tex="e = 1"></span> ressaltam sem perder energia (elástico). Os carros reais ficam perto de 0,1 a 0,3.</p>
+            <p>A <strong>energia cinética não se conserva</strong> (a não ser com e = 1). A que "desaparece" vai para a deformação da chapa, para calor e para som.</p>
+            <p class="note"><strong>Num videojogo</strong>, isto corre num <em>game loop</em>, 60 vezes por segundo: (1) mover os carros, <span data-tex="x \leftarrow x + v\,\Delta t"></span>; (2) <strong>detetar a colisão</strong>, ou seja, ver se os retângulos dos carros se sobrepõem; (3) se sim, aplicar as fórmulas abaixo. Este simulador faz exatamente isso.</p>
+          </div>
+          <div class="card physics-box">
+            <h2>Equações</h2>
+            <div class="eq-list">
+              <div data-tex="m_1 v_1 + m_2 v_2 = m_1 v_1' + m_2 v_2'" data-display></div>
+              <div data-tex="v_1' = \dfrac{m_1 v_1 + m_2 v_2 + m_2\,e\,(v_2 - v_1)}{m_1 + m_2}" data-display></div>
+              <div data-tex="v_2' = \dfrac{m_1 v_1 + m_2 v_2 + m_1\,e\,(v_1 - v_2)}{m_1 + m_2}" data-display></div>
+              <div data-tex="K = \tfrac{1}{2} m_1 v_1^2 + \tfrac{1}{2} m_2 v_2^2, \qquad \Delta K = K_{\text{antes}} - K_{\text{depois}}" data-display></div>
+              <div data-tex="t_{\text{choque}} = \dfrac{d}{v_1 - v_2}\ \ (\text{só se } v_1 > v_2), \qquad d_{\text{trav}} = \dfrac{v^2}{2\mu g}" data-display></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-contas" aria-labelledby="t-contas" hidden>
+        <h2>Contas passo a passo</h2>
+        <p class="muted">Contas com os valores da última simulação. Atualizam-se sempre que carregas em <strong>Simular</strong>.</p>
+        <ol class="steps" id="passos"></ol>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-fluxo" aria-labelledby="t-fluxo" hidden>
+        <h2>Fluxograma e pseudo-código</h2>
+        <p class="muted">É o <strong>game loop</strong> de um jogo: mover → testar se se sobrepõem → resolver o choque → próximo frame. Atenção: calcula-se <em>v₁'</em> e <em>v₂'</em> com as velocidades <strong>antigas</strong> e só depois se trocam (por isso se usam u1 e u2).</p>
+        <div class="two-col">
+          <div class="card"><div class="card-head">Fluxograma</div><div class="flow" id="fluxograma"></div></div>
+          <div class="card"><div class="card-head">Pseudo-código</div>
+<pre class="pseudo" id="pseudo">INÍCIO
+  LER m1, v1, m2, v2, d, e
+  v1 ← v1 / 3,6 ; v2 ← v2 / 3,6   // km/h → m/s
+  L ← 4,5 ; Δt ← 1/60 ; t ← 0
+  x1 ← 0 ; x2 ← d + L             // centros
+  SE v1 − v2 ≤ 0 ENTÃO
+     ESCREVER "Não há choque"
+  FIM SE
+  ENQUANTO t &lt; tfim FAZER          // game loop
+     x1 ← x1 + v1·Δt
+     x2 ← x2 + v2·Δt
+     t ← t + Δt
+     SE x2 − x1 &lt; L E v1 &gt; v2 ENTÃO
+        p  ← m1·v1 + m2·v2
+        u1 ← (p + m2·e·(v2 − v1)) / (m1 + m2)
+        u2 ← (p + m1·e·(v1 − v2)) / (m1 + m2)
+        v1 ← u1 ; v2 ← u2
+        ESCREVER "Choque!", t, v1, v2
+     FIM SE
+     DESENHAR os carros
+  FIM ENQUANTO
+FIM</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-valid" aria-labelledby="t-valid" hidden>
+        <h2>Exemplos de validação</h2>
+        <p class="muted">A coluna <strong>Resultado</strong> é calculada pelas mesmas funções do simulador. Os testes automáticos confirmam os números e que o <em>game loop</em> deteta o choque no mesmo instante que a fórmula <span data-tex="t = d/(v_1 - v_2)"></span>.</p>
+        <div class="table-wrap">
+          <table class="valid">
+            <thead><tr><th>Caso</th><th>Entradas</th><th>Resultado</th><th>Porque é fisicamente coerente</th><th></th></tr></thead>
+            <tbody id="tabela-validacao"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-desafio" aria-labelledby="t-desafio" hidden>
+        <div class="challenge-grid">
+          <div class="card challenge-card">
+            <h2>Modo desafio: prevê o choque!</h2>
+            <p class="muted">É gerado um choque aleatório (os valores aparecem nos comandos lá em cima). Antes de ver a animação, faz a tua previsão.</p>
+            <button class="btn btn-primary" id="btn-desafio" type="button">Novo desafio</button>
+            <form id="form-previsao" hidden style="margin-top: var(--s-5)">
+              <div class="field">
+                <span style="font-weight:600;font-size:var(--fs-sm)">Para onde vai o <span style="color:var(--c-carro-1)">carro azul</span> depois do choque?</span>
+                <div class="choice-group" role="radiogroup">
+                  <label class="choice"><input type="radio" name="dir" value="esquerda"><span class="big">←</span>Esquerda</label>
+                  <label class="choice"><input type="radio" name="dir" value="parado"><span class="big">●</span>Fica parado</label>
+                  <label class="choice"><input type="radio" name="dir" value="direita"><span class="big">→</span>Direita</label>
+                </div>
+              </div>
+              <div class="field">
+                <label for="estimativa">Estimativa da rapidez do carro azul depois do choque</label>
+                <span class="control-num" style="width:max-content"><input id="estimativa" type="number" min="0" max="250" step="1" inputmode="decimal" placeholder="0"><span class="control-unit">km/h</span></span>
+              </div>
+              <button class="btn btn-primary" type="submit">Ver se acertei</button>
+              <p class="form-msg" id="msg-desafio" role="alert" style="margin-top: var(--s-3)"></p>
+            </form>
+          </div>
+          <div class="card challenge-card">
+            <h3>Placar</h3>
+            <div class="stats score-board" id="placar"></div>
+            <p class="small muted" style="margin-top: var(--s-4)">Sentido certo: <strong>50 pontos</strong>. Rapidez: até <strong>50 pontos</strong> (perdes 2,5 pontos por cada km/h de erro).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="page-nav" aria-label="Navegação entre tópicos">
+      <a class="btn" href="drone.html">← Voltar: Drone</a>
+      <a class="btn" href="index.html">Início →</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">Física em Movimento · Trabalho de Física · Universidade Lusófona</footer>
+</body>
+</html>
