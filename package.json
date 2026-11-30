@@ -1,0 +1,11 @@
+{
+  "name": "projeto-de-fisica",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Física em Movimento: simuladores de parkour, drones e colisões",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx serve ."
+  }
+}
