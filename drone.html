@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drone a pairar · Física em Movimento</title>
+  <meta name="description" content="Simulador de um drone a pairar: equilíbrio de forças, 2.ª lei de Newton e método de Euler.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script type="module" src="js/sims/drone.js"></script>
+</head>
+<body data-topico="drone">
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="Física em Movimento: página inicial">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#131a30"/><path d="M5 24 Q16 -2 27 24" fill="none" stroke="#3dd6ff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 4"/><circle cx="5" cy="24" r="3" fill="#ff8a3d"/><circle cx="27" cy="24" r="3" fill="#ff4d6d"/></svg>
+        <span class="brand-text">Física em Movimento</span>
+      </a>
+      <nav class="nav-links" aria-label="Tópicos">
+        <a href="parkour.html" data-t="parkour">Parkour</a>
+        <a href="drone.html" data-t="drone" aria-current="page">Drone</a>
+        <a href="colisao.html" data-t="colisao">Colisão</a>
+      </nav>
+    </div>
+  </header>
+
+    <main class="container">
+    <header class="page-head">
+      <p class="eyebrow">Tópico 2 · Equilíbrio de forças e 2.ª lei de Newton</p>
+      <h1>Drones: como conseguem ficar parados no ar?</h1>
+      <p class="lead">Muda a massa e a rotação dos motores em tempo real. Quando a força dos 4 rotores iguala o peso, a força resultante é zero e o drone fica a pairar.</p>
+    </header>
+
+    <!-- ============ SIMULADOR (sempre visível) ============ -->
+    <section class="sim" aria-label="Simulador">
+      <aside class="panel controls">
+        <h2 class="panel-title">Comandos do drone</h2>
+        <div id="controlos" class="controls"></div>
+        <button class="btn btn-sm" id="btn-pairar" type="button">Pôr na rotação de pairar</button>
+        <label class="toggle"><input type="checkbox" id="vento-on"> Ativar vento lateral</label>
+        <div id="controlos-vento" class="controls"></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-simular" type="button">▶ Simular</button>
+          <button class="btn btn-ghost" id="btn-repor" type="button">Repor</button>
+        </div>
+        <p class="form-msg" id="msg" role="alert"></p>
+        <p class="small muted" style="margin:0">Podes mexer nos comandos <strong>durante</strong> a simulação. No desafio, usa <kbd>↑</kbd> <kbd>↓</kbd> (ou <kbd>W</kbd> <kbd>S</kbd>).</p>
+      </aside>
+
+      <div class="stage">
+        <div class="challenge-hud" id="hud" hidden></div>
+        <div class="canvas-wrap drone-wrap">
+          <canvas id="canvas" role="img" aria-label="Drone visto de lado com as setas das forças e um gráfico da altura ao longo do tempo"></canvas>
+        </div>
+        <div class="result" id="resultado" aria-live="polite"></div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </section>
+
+    <!-- ============ SEPARADORES ============ -->
+    <section class="tabs-wrap" aria-label="Detalhes">
+      <div class="tabs" role="tablist" aria-label="Secções do tópico">
+        <button class="tab" role="tab" id="t-sim" data-tab="sim" aria-controls="p-sim" aria-selected="true">Simulador</button>
+        <button class="tab" role="tab" id="t-contas" data-tab="contas" aria-controls="p-contas" aria-selected="false">Contas passo a passo</button>
+        <button class="tab" role="tab" id="t-fluxo" data-tab="fluxo" aria-controls="p-fluxo" aria-selected="false">Fluxograma</button>
+        <button class="tab" role="tab" id="t-valid" data-tab="valid" aria-controls="p-valid" aria-selected="false">Validação</button>
+        <button class="tab" role="tab" id="t-desafio" data-tab="desafio" aria-controls="p-desafio" aria-selected="false">Desafio</button>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-sim" aria-labelledby="t-sim">
+        <div class="two-col">
+          <div class="card physics-box">
+            <h2>A física por trás</h2>
+            <p>Cada hélice empurra o ar para baixo e, pela <strong>3.ª lei de Newton</strong>, o ar empurra o drone para cima com uma força <span data-tex="T = k\,\omega^2"></span>. Duplicar a rotação faz <strong>4 vezes</strong> mais força.</p>
+            <p>Pela <strong>2.ª lei de Newton</strong>, <span data-tex="F = m\,a"></span>. Se a força dos 4 rotores for igual ao peso, a resultante é zero, a aceleração é zero e o drone <strong>fica parado</strong>: paira. Se for maior, sobe. Se for menor, desce.</p>
+            <p>O computador não resolve a equação de uma vez. Avança em passos pequenos de <span data-tex="\Delta t = 1/60\ \text{s}"></span> (<strong>método de Euler</strong>): calcula a força, depois a aceleração, atualiza a velocidade e a posição, e repete.</p>
+            <p class="note">Aproximações: <span data-tex="k \approx 4{,}6\times10^{-6}\ \text{N}\cdot\text{s}^2"></span> é um valor típico para um drone pequeno, o arrasto vertical é simples (<span data-tex="b = 0{,}5\ \text{N}\cdot\text{s/m}"></span>) e, com vento, assume-se que o controlador inclina o drone o ângulo certo para não ser arrastado. O drone não está desenhado à escala, mas as setas das forças estão à escala entre si.</p>
+          </div>
+          <div class="card physics-box">
+            <h2>Equações</h2>
+            <div class="eq-list">
+              <div data-tex="T = k\,\omega^2 \qquad P = m\,g" data-display></div>
+              <div data-tex="\text{Pairar: } 4T = m\,g \;\Rightarrow\; T_{\text{pairar}} = \dfrac{m\,g}{4},\quad \omega_{\text{pairar}} = \sqrt{\dfrac{m\,g}{4k}}" data-display></div>
+              <div data-tex="F = 4T\cos\varphi - m\,g - b\,v \qquad a = \dfrac{F}{m}" data-display></div>
+              <div data-tex="\text{Euler: }\; v \leftarrow v + a\,\Delta t, \qquad y \leftarrow y + v\,\Delta t" data-display></div>
+              <div data-tex="\text{Vento: } \tan\varphi = \dfrac{F_v}{m\,g}, \qquad 4T = \sqrt{(m g)^2 + F_v^2}" data-display></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-contas" aria-labelledby="t-contas" hidden>
+        <h2>Contas passo a passo</h2>
+        <p class="muted">Contas feitas com os valores do momento em que carregaste em <strong>Simular</strong>, com o drone parado a 5 m.</p>
+        <ol class="steps" id="passos"></ol>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-fluxo" aria-labelledby="t-fluxo" hidden>
+        <h2>Fluxograma e pseudo-código</h2>
+        <p class="muted">O algoritmo é um <strong>ciclo</strong>: a cada Δt calcula a força, depois a aceleração, a velocidade e a posição, e volta ao início. É assim que um computador simula o movimento.</p>
+        <div class="two-col">
+          <div class="card"><div class="card-head">Fluxograma</div><div class="flow" id="fluxograma"></div></div>
+          <div class="card"><div class="card-head">Pseudo-código</div>
+<pre class="pseudo" id="pseudo">INÍCIO
+  LER m, potência, Fv
+  k ← 4,6×10⁻⁶ ; b ← 0,5 ; g ← 9,81
+  Δt ← 1/60 ; t ← 0 ; y ← 5 ; v ← 0
+  ωp ← √( √((m·g)² + Fv²) / (4·k) )
+  ESCREVER "ω para pairar:", ωp
+  ENQUANTO t &lt; tfim FAZER
+     ω ← potência · ωmax     // pode mudar
+     T ← k · ω²
+     φ ← atan(Fv / (m·g))
+     F ← 4·T·cos(φ) − m·g − b·v
+     a ← F / m               // 2.ª lei
+     v ← v + a·Δt            // Euler
+     y ← y + v·Δt
+     t ← t + Δt
+     SE y ≤ 0 ENTÃO
+        y ← 0 ; v ← 0
+        ESCREVER "Aterrou" OU "Caiu"
+     SENÃO SE |v| &lt; 0,05 E |a| &lt; 0,05 ENTÃO
+        ESCREVER "A pairar"
+     SENÃO SE v &gt; 0 ENTÃO
+        ESCREVER "A subir"
+     SENÃO
+        ESCREVER "A descer"
+     FIM SE
+  FIM ENQUANTO
+FIM</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-valid" aria-labelledby="t-valid" hidden>
+        <h2>Exemplos de validação</h2>
+        <p class="muted">A coluna <strong>Resultado</strong> é calculada pelas mesmas funções do simulador e os testes automáticos confirmam que bate certo com a explicação. Carrega num exemplo para o ver.</p>
+        <div class="table-wrap">
+          <table class="valid">
+            <thead><tr><th>Caso</th><th>Entradas</th><th>Resultado</th><th>Porque é fisicamente coerente</th><th></th></tr></thead>
+            <tbody id="tabela-validacao"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-desafio" aria-labelledby="t-desafio" hidden>
+        <div class="challenge-grid">
+          <div class="card challenge-card">
+            <h2>Modo desafio: segura o drone na zona!</h2>
+            <ol>
+              <li>O drone parte do chão e aparece uma <strong>zona alvo</strong> (uma faixa de altura).</li>
+              <li>Ajusta a rotação dos motores <strong>em tempo real</strong> (slider ou <kbd>↑</kbd> <kbd>↓</kbd>).</li>
+              <li>Tens de o manter <strong>5 segundos seguidos</strong> dentro da zona. Se sair, o contador recomeça.</li>
+              <li>Cuidado com as <strong>rajadas de vento</strong>: obrigam o drone a inclinar-se e ele perde força vertical.</li>
+              <li>Tens 45 s. Se bater no chão com força, perdes.</li>
+            </ol>
+            <button class="btn btn-primary" id="btn-desafio" type="button">Começar desafio</button>
+          </div>
+          <div class="card challenge-card">
+            <h3>Placar</h3>
+            <div class="stats score-board" id="placar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="page-nav" aria-label="Navegação entre tópicos">
+      <a class="btn" href="parkour.html">← Voltar: Parkour</a>
+      <a class="btn" href="colisao.html">Próximo tópico: Colisão →</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">Física em Movimento · Trabalho de Física · Universidade Lusófona</footer>
+</body>
+</html>

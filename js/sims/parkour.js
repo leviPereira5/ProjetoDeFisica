@@ -722,9 +722,9 @@ function montarValidacao() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td><span class="case-name">${i + 1}. ${ui.escapar(ex.nome)}</span>${i === 0 ? '<span class="tag is-info">valores por defeito</span>' : ''}</td>
-      <td class="mono">v₀ = ${ui.fmt(p.v0, 1)} m/s<br>θ = ${p.angulo}°<br>h₁ = ${ui.fmt(p.h1, 1)} m<br>h₂ = ${ui.fmt(p.h2, 1)} m<br>d = ${ui.fmt(p.d, 1)} m</td>
-      <td class="mono"><span class="tag is-${tag[0]}">${tag[1]}</span><br>${linhas.join('<br>')}</td>
-      <td>${ui.escapar(ex.porque)}</td>
+      <td class="mono" data-label="Entradas">v₀ = ${ui.fmt(p.v0, 1)} m/s<br>θ = ${p.angulo}°<br>h₁ = ${ui.fmt(p.h1, 1)} m<br>h₂ = ${ui.fmt(p.h2, 1)} m<br>d = ${ui.fmt(p.d, 1)} m</td>
+      <td class="mono" data-label="Resultado"><span class="tag is-${tag[0]}">${tag[1]}</span><br>${linhas.join('<br>')}</td>
+      <td data-label="Porque é coerente">${ui.escapar(ex.porque)}</td>
       <td><button class="btn btn-sm" type="button">Carregar</button></td>`;
     tr.querySelector('button').addEventListener('click', () => carregarExemplo(p));
     el.tabela.appendChild(tr);
