@@ -847,24 +847,24 @@ const separadores = ui.iniciarSeparadores(document.querySelector('.tabs-wrap'), 
 });
 void separadores;
 
-const FLUXOGRAMA = `flowchart TD
-  A(["Início"]) --> B[/"Ler v0, θ, h1, h2, d"/]
-  B --> C["vx = v0·cos θ<br/>vy0 = v0·sin θ"]
-  C --> D["td = d / vx"]
-  D --> E["yd = h1 + vy0·td − ½·g·td²"]
-  E --> F{"yd ≥ h2 ?"}
-  F -- "Sim" --> G["t = raiz positiva de<br/>h1 + vy0·t − ½·g·t² = h2"]
-  G --> H["x = vx·t<br/>vy = vy0 − g·t<br/>v = √(vx² + vy²)"]
-  H --> I[/"Mostrar «Chegou!», t, x, v"/]
-  F -- "Não" --> J[/"Mostrar «Caiu!»<br/>faltou h2 − yd"/]
-  I --> K(["Fim"])
-  J --> K
-  classDef ok fill:#123326,stroke:#4ade80,color:#e8ecf8
-  classDef ko fill:#3a1620,stroke:#ff7b7b,color:#e8ecf8
-  classDef dec fill:#2a1d10,stroke:#ff8a3d,color:#e8ecf8
-  class I ok
-  class J ko
-  class F dec`;
+const FLUXOGRAMA = {
+  nos: [
+    { id: 'A', tipo: 'inicio', texto: 'Início', linha: 0 },
+    { id: 'B', tipo: 'io', texto: 'Ler v₀, θ, h₁, h₂, d', linha: 1 },
+    { id: 'C', tipo: 'proc', texto: 'vx = v₀·cos θ\nvy₀ = v₀·sin θ', linha: 2 },
+    { id: 'D', tipo: 'proc', texto: 'td = d / vx\nyd = h₁ + vy₀·td − ½·g·td²', linha: 3 },
+    { id: 'E', tipo: 'dec', texto: 'yd ≥ h₂ ?', linha: 4 },
+    { id: 'F', tipo: 'proc', texto: 't = (vy₀ + √(vy₀² + 2g(h₁ − h₂))) / g\nx = vx·t\nv = √(vx² + vy²)', linha: 5, col: -1 },
+    { id: 'G', tipo: 'io', texto: 'Mostrar «Caiu!»\nfaltou h₂ − yd', linha: 5, col: 1, estilo: 'erro' },
+    { id: 'H', tipo: 'io', texto: 'Mostrar «Chegou!»\nt, x, v', linha: 6, col: -1, estilo: 'ok' },
+    { id: 'I', tipo: 'fim', texto: 'Fim', linha: 7 },
+  ],
+  arestas: [
+    { de: 'A', para: 'B' }, { de: 'B', para: 'C' }, { de: 'C', para: 'D' }, { de: 'D', para: 'E' },
+    { de: 'E', para: 'F', rotulo: 'Sim' }, { de: 'E', para: 'G', rotulo: 'Não' },
+    { de: 'F', para: 'H' }, { de: 'H', para: 'I' }, { de: 'G', para: 'I' },
+  ],
+};
 
 ui.realcarPseudo(document.getElementById('pseudo'));
 ui.renderTexIn(document);

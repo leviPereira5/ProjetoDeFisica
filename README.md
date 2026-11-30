@@ -10,7 +10,7 @@ Site estático com três simuladores interativos de Física (trabalho da Univers
 
 Cada página tem o simulador no topo e, por baixo, os separadores **Simulador** (a física por trás e as equações), **Contas passo a passo**, **Fluxograma** (com pseudo-código), **Validação** (3 casos calculados pelas próprias funções) e **Desafio** (modo jogo).
 
-HTML + CSS + JavaScript puro, com animações em Canvas 2D. Não tem frameworks nem passo de build. As fórmulas usam KaTeX e os fluxogramas usam Mermaid, os dois carregados por CDN.
+HTML + CSS + JavaScript puro, com animações em Canvas 2D. Não tem frameworks nem passo de build. As fórmulas usam KaTeX (por CDN). Os fluxogramas são SVG desenhado pelo próprio código (`desenharFluxograma` em `js/common/ui.js`), sem bibliotecas.
 
 ---
 
@@ -22,7 +22,7 @@ parkour.html          tópico 1
 drone.html            tópico 2
 colisao.html          tópico 3
 css/style.css         todos os estilos (variáveis em :root)
-js/common/ui.js       utilitários de interface (canvas retina, controlos, separadores, KaTeX, Mermaid)
+js/common/ui.js       utilitários de interface (canvas retina, controlos, separadores, KaTeX, fluxogramas em SVG)
 js/physics/*.js       física pura, sem DOM: é o que os testes verificam
 js/sims/*.js          animação e interface de cada página
 tests/*.test.js       testes automáticos (node --test)
@@ -40,7 +40,7 @@ npx serve .
 Depois abre o endereço que aparecer no terminal (normalmente <http://localhost:3000>).
 
 > É preciso ter o [Node.js](https://nodejs.org) instalado (versão 18 ou mais recente).
-> Os tipos de letra, o KaTeX e o Mermaid vêm da internet. Sem ligação, o site funciona na mesma, mas as fórmulas aparecem como texto e o fluxograma não se desenha (o pseudo-código continua lá).
+> Os tipos de letra e o KaTeX vêm da internet. Sem ligação, o site funciona na mesma, mas as fórmulas aparecem como texto. Os fluxogramas funcionam sempre, mesmo sem internet.
 
 ## Testes
 
@@ -78,6 +78,7 @@ O `vercel.json` liga as URLs limpas, por isso `/parkour`, `/drone` e `/colisao` 
 ## Personalizar
 
 - **Nomes do grupo:** em `index.html`, procura o comentário `EDITAR AQUI`.
+- **Fluxogramas:** cada `js/sims/*.js` tem uma constante `FLUXOGRAMA` com os nós (texto, linha e coluna) e as setas. O desenho e a arrumação são automáticos.
 - **Valores por defeito e exemplos de validação:** estão no fim de cada ficheiro em `js/physics/` (`EXEMPLOS`). O 1.º exemplo é o valor por defeito do simulador. Se mudares os valores, corre `node --test` para confirmar que a explicação continua certa.
 - **Constantes:** `G = 9,81 m/s²` em todos os módulos. No drone, `K = 4,6×10⁻⁶ N·s²` (aproximação para um drone pequeno), `B = 0,5 N·s/m` e `OMEGA_MAX = 2000 rad/s`. Na colisão, o comprimento dos carros é 4,5 m e μ = 0,7.
 - **Cores e tamanhos:** todas as variáveis estão em `:root`, no início de `css/style.css`. Cada tópico tem a sua cor: `--c-parkour`, `--c-drone` e `--c-colisao`.

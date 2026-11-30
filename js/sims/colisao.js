@@ -700,21 +700,25 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches('#controlos input[type=number]')) simular();
 });
 
-const FLUXOGRAMA = `flowchart TD
-  A(["Início"]) --> B[/"Ler m1, v1, m2, v2, d, e"/]
-  B --> C["v1 = v1 / 3,6 ; v2 = v2 / 3,6<br/>x1 = 0 ; x2 = d + L ; Δt = 1/60 s"]
-  C --> D["x1 = x1 + v1·Δt<br/>x2 = x2 + v2·Δt<br/>t = t + Δt"]
-  D --> E{"Sobrepõem-se?<br/>x2 − x1 < L"}
-  E -- "Sim" --> G["v1' = (m1v1 + m2v2 + m2·e·(v2 − v1)) / (m1 + m2)<br/>v2' = (m1v1 + m2v2 + m1·e·(v1 − v2)) / (m1 + m2)"]
-  G --> H[/"Mostrar v1', v2',<br/>momento e energia"/]
-  H --> F{"t < t_fim ?"}
-  E -- "Não" --> F
-  F -- "Sim (próximo frame)" --> D
-  F -- "Não" --> I(["Fim"])
-  classDef ok fill:#123326,stroke:#4ade80,color:#e8ecf8
-  classDef dec fill:#33121b,stroke:#ff4d6d,color:#e8ecf8
-  class H ok
-  class E,F dec`;
+const FLUXOGRAMA = {
+  nos: [
+    { id: 'A', tipo: 'inicio', texto: 'Início', linha: 0 },
+    { id: 'B', tipo: 'io', texto: 'Ler m₁, v₁, m₂, v₂, d, e', linha: 1 },
+    { id: 'C', tipo: 'proc', texto: 'v₁ = v₁ / 3,6  ;  v₂ = v₂ / 3,6\nx₁ = 0 ; x₂ = d + L ; Δt = 1/60 s', linha: 2 },
+    { id: 'D', tipo: 'proc', texto: 'x₁ = x₁ + v₁·Δt\nx₂ = x₂ + v₂·Δt  ;  t = t + Δt', linha: 3 },
+    { id: 'E', tipo: 'dec', texto: 'x₂ − x₁ < L ?\n(sobrepõem-se)', linha: 4 },
+    { id: 'F', tipo: 'proc', texto: "p = m₁v₁ + m₂v₂\nv₁' = (p + m₂·e·(v₂ − v₁)) / (m₁ + m₂)\nv₂' = (p + m₁·e·(v₁ − v₂)) / (m₁ + m₂)", linha: 5, col: 1 },
+    { id: 'G', tipo: 'io', texto: "Mostrar v₁', v₂',\nmomento e energia", linha: 6, col: 1, estilo: 'ok' },
+    { id: 'H', tipo: 'dec', texto: 't < t_fim ?', linha: 7 },
+    { id: 'I', tipo: 'fim', texto: 'Fim', linha: 8 },
+  ],
+  arestas: [
+    { de: 'A', para: 'B' }, { de: 'B', para: 'C' }, { de: 'C', para: 'D' }, { de: 'D', para: 'E' },
+    { de: 'E', para: 'F', rotulo: 'Sim' }, { de: 'E', para: 'H', rotulo: 'Não' },
+    { de: 'F', para: 'G' }, { de: 'G', para: 'H' },
+    { de: 'H', para: 'D', rotulo: 'Sim', volta: 'esquerda' }, { de: 'H', para: 'I', rotulo: 'Não' },
+  ],
+};
 
 let fluxoDesenhado = false;
 ui.iniciarSeparadores(document.querySelector('.tabs-wrap'), (tab) => {

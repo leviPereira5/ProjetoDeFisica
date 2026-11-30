@@ -106,9 +106,9 @@
       <div class="tabpanel" role="tabpanel" id="p-fluxo" aria-labelledby="t-fluxo" hidden>
         <h2>Fluxograma e pseudo-código</h2>
         <p class="muted">É o <strong>game loop</strong> de um jogo: mover → testar se se sobrepõem → resolver o choque → próximo frame. Atenção: calcula-se <em>v₁'</em> e <em>v₂'</em> com as velocidades <strong>antigas</strong> e só depois se trocam (por isso se usam u1 e u2).</p>
-        <div class="two-col">
-          <div class="card"><div class="card-head">Fluxograma</div><div class="flow" id="fluxograma"></div></div>
-          <div class="card"><div class="card-head">Pseudo-código</div>
+        <div class="flow-layout">
+          <div class="card"><div class="card-head">Fluxograma <span>para desenhar no quadro</span></div><div class="flow" id="fluxograma"></div></div>
+          <div class="card pseudo-card"><div class="card-head">Pseudo-código</div>
 <pre class="pseudo" id="pseudo">INÍCIO
   LER m1, v1, m2, v2, d, e
   v1 ← v1 / 3,6 ; v2 ← v2 / 3,6   // km/h → m/s

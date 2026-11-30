@@ -403,47 +403,130 @@ export function mostrarPassos(el, passos) {
 }
 
 // ---------------------------------------------------------------------
-// Fluxograma com Mermaid (carregado da CDN só quando é preciso)
+// // Fluxograma em SVG feito à mão (sem bibliotecas)
 // ---------------------------------------------------------------------
-let mermaidPromessa = null;
-export async function desenharFluxograma(el, definicao) {
-  el.innerHTML = '<p class="flow-loading">A desenhar o fluxograma…</p>';
-  try {
-    if (!mermaidPromessa) {
-      const accent = corCSS('--accent');
-      mermaidPromessa = import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs').then((m) => {
-        m.default.initialize({
-          startOnLoad: false,
-          theme: 'base',
-          securityLevel: 'strict',
-          fontFamily: 'Inter, system-ui, sans-serif',
-          flowchart: { curve: 'basis', padding: 14, nodeSpacing: 34, rankSpacing: 40, htmlLabels: true },
-          themeVariables: {
-            darkMode: true,
-            background: 'transparent',
-            fontSize: '16px',
-            primaryColor: '#18213c',
-            primaryTextColor: '#e8ecf8',
-            primaryBorderColor: accent,
-            secondaryColor: '#131a30',
-            tertiaryColor: '#131a30',
-            lineColor: '#a6afca',
-            textColor: '#e8ecf8',
-            edgeLabelBackground: '#0e1428',
-            clusterBkg: '#131a30',
-          },
-        });
-        return m.default;
-      });
-    }
-    const mermaid = await mermaidPromessa;
-    const id = `fx-${Math.random().toString(36).slice(2)}`;
-    const { svg } = await mermaid.render(id, definicao);
-    el.innerHTML = svg;
-  } catch (e) {
-    console.warn('Mermaid indisponível:', e);
-    el.innerHTML = '<p class="flow-loading">Não foi possível carregar o fluxograma (sem ligação à internet?). O pseudo-código ao lado descreve exatamente o mesmo algoritmo.</p>';
+// def = {
+//   nos:     [{ id, tipo: 'inicio'|'fim'|'io'|'proc'|'dec', texto ('\n' = nova linha), linha, col (-1|0|1), estilo?: 'ok'|'erro' }],
+//   arestas: [{ de, para, rotulo?, volta?: 'esquerda'|'direita' }]   // volta = ciclo que sobe pela lateral
+// }
+// Layout em grelha: a coluna 0 é o caminho principal; os ramos "Sim"/"Não"
+// ficam nas colunas −1 e 1, lado a lado. Setas sempre em ângulo reto.
+const FX = { fonte: 15, alturaLinha: 21, padX: 18, padY: 12, gapY: 38, gapX: 48, margem: 18, faixa: 30 };
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export async function desenharFluxograma(el, def) {
+  if (document.fonts?.ready) await document.fonts.ready;
+  const medidor = document.createElement('canvas').getContext('2d');
+  medidor.font = `500 ${FX.fonte}px Inter, system-ui, sans-serif`;
+
+  // 1) Tamanho de cada nó a partir do texto
+  const nos = def.nos.map((n) => {
+    const linhas = n.texto.split('\n');
+    const tw = Math.max(...linhas.map((l) => medidor.measureText(l).width));
+    const th = linhas.length * FX.alturaLinha;
+    let w = tw + FX.padX * 2;
+    let h = th + FX.padY * 2;
+    if (n.tipo === 'dec') { w = tw * 1.25 + 64; h = th + 44; }
+    if (n.tipo === 'io') w += 26;
+    if (n.tipo === 'inicio' || n.tipo === 'fim') { w = Math.max(w + 12, 112); h = Math.max(h, 42); }
+    return { ...n, col: n.col ?? 0, linhas, w, h };
+  });
+  const porId = Object.fromEntries(nos.map((n) => [n.id, n]));
+
+  // 2) Linhas (y): cada linha tem a altura do seu nó mais alto
+  const nLinhas = Math.max(...nos.map((n) => n.linha)) + 1;
+  let y = FX.margem;
+  for (let r = 0; r < nLinhas; r++) {
+    const daLinha = nos.filter((n) => n.linha === r);
+    const hMax = Math.max(0, ...daLinha.map((n) => n.h));
+    for (const n of daLinha) n.cy = y + hMax / 2;
+    y += hMax + FX.gapY;
   }
+  const alturaTotal = y - FX.gapY + FX.margem;
+
+  // 3) Colunas (x): afastadas o suficiente para os nós não se tocarem
+  const meia = (c) => Math.max(0, ...nos.filter((n) => n.col === c).map((n) => n.w / 2));
+  const colX = { 0: 0, 1: meia(0) + meia(1) + FX.gapX, '-1': -(meia(0) + meia(-1) + FX.gapX) };
+  for (const n of nos) n.cx = colX[n.col];
+
+  // 4) Faixas laterais para os ciclos
+  const minX = Math.min(...nos.map((n) => n.cx - n.w / 2));
+  const maxX = Math.max(...nos.map((n) => n.cx + n.w / 2));
+  const temEsq = def.arestas.some((a) => a.volta === 'esquerda');
+  const temDir = def.arestas.some((a) => a.volta === 'direita');
+  const faixaEsq = minX - FX.faixa;
+  const faixaDir = maxX + FX.faixa;
+  const x0 = (temEsq ? faixaEsq - 34 : minX) - FX.margem;
+  const x1 = (temDir ? faixaDir + 34 : maxX) + FX.margem;
+  const largura = x1 - x0;
+
+  // 5) Setas
+  const idSeta = `seta-${Math.random().toString(36).slice(2, 8)}`;
+  const caminhos = [];
+  const rotulos = [];
+  for (const a of def.arestas) {
+    const p = porId[a.de];
+    const q = porId[a.para];
+    const pBaixo = p.cy + p.h / 2;
+    const qTopo = q.cy - q.h / 2;
+    let d;
+    let lx;
+    let ly;
+    let ancora = 'start';
+    if (a.volta) {
+      const lado = a.volta === 'esquerda' ? -1 : 1;
+      const sx = p.cx + (lado * p.w) / 2;
+      const faixa = lado < 0 ? faixaEsq : faixaDir;
+      const ex = q.cx + (lado * q.w) / 2;
+      d = `M${sx},${p.cy} H${faixa} V${q.cy} H${ex}`;
+      lx = sx + lado * 8;
+      ly = p.cy - 9;
+      ancora = lado < 0 ? 'end' : 'start';
+    } else if (q.col !== p.col && p.tipo === 'dec') {
+      // ramo a sair pelo vértice lateral do losango
+      const lado = Math.sign(q.col - p.col);
+      const sx = p.cx + (lado * p.w) / 2;
+      d = `M${sx},${p.cy} H${q.cx} V${qTopo}`;
+      lx = sx + lado * 8;
+      ly = p.cy - 9;
+      ancora = lado < 0 ? 'end' : 'start';
+    } else if (q.col !== p.col) {
+      // ramo a juntar-se de novo ao caminho principal
+      const yJ = qTopo - FX.gapY / 2;
+      d = `M${p.cx},${pBaixo} V${yJ} H${q.cx} V${qTopo}`;
+    } else {
+      d = `M${p.cx},${pBaixo} V${qTopo}`;
+      lx = p.cx + 10;
+      ly = pBaixo + 15;
+    }
+    caminhos.push(`<path d="${d}" class="fx-seta" marker-end="url(#${idSeta})"/>`);
+    if (a.rotulo) rotulos.push(`<text x="${lx}" y="${ly}" text-anchor="${ancora}" class="fx-rotulo fx-${a.rotulo === 'Sim' ? 'sim' : 'nao'}">${esc(a.rotulo)}</text>`);
+  }
+
+  // 6) Formas
+  const formas = nos.map((n) => {
+    const x = n.cx - n.w / 2;
+    const yy = n.cy - n.h / 2;
+    let forma;
+    if (n.tipo === 'dec') {
+      forma = `<polygon points="${n.cx},${yy} ${x + n.w},${n.cy} ${n.cx},${yy + n.h} ${x},${n.cy}"/>`;
+    } else if (n.tipo === 'io') {
+      const k = 13;
+      forma = `<polygon points="${x + k},${yy} ${x + n.w},${yy} ${x + n.w - k},${yy + n.h} ${x},${yy + n.h}"/>`;
+    } else {
+      const r = n.tipo === 'inicio' || n.tipo === 'fim' ? n.h / 2 : 10;
+      forma = `<rect x="${x}" y="${yy}" width="${n.w}" height="${n.h}" rx="${r}"/>`;
+    }
+    const y0 = n.cy - ((n.linhas.length - 1) * FX.alturaLinha) / 2;
+    const texto = n.linhas.map((l, i) => `<tspan x="${n.cx}" y="${y0 + i * FX.alturaLinha}">${esc(l)}</tspan>`).join('');
+    return `<g class="fx-no fx-${n.tipo}${n.estilo ? ` fx-${n.estilo}` : ''}">${forma}<text dominant-baseline="central" text-anchor="middle">${texto}</text></g>`;
+  });
+
+  el.innerHTML = `<svg class="fx" viewBox="${x0} 0 ${largura} ${alturaTotal}" width="${Math.round(largura)}" style="--fx-w:${Math.round(largura)}px" role="img" aria-label="Fluxograma do algoritmo">
+    <defs><marker id="${idSeta}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fx-ponta"/></marker></defs>
+    ${caminhos.join('')}${formas.join('')}${rotulos.join('')}
+  </svg>`;
 }
 
 /** Realça palavras-chave do pseudo-código. */

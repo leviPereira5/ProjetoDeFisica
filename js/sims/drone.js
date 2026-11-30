@@ -791,29 +791,28 @@ el.simular.addEventListener('click', simular);
 el.repor.addEventListener('click', repor);
 el.desafio.addEventListener('click', comecarDesafio);
 
-const FLUXOGRAMA = `flowchart TD
-  A(["Início"]) --> B[/"Ler m, potência, Fv"/]
-  B --> C["t = 0 ; y = 5 ; v = 0<br/>Δt = 1/60 s"]
-  C --> D["ω = potência · ωmax<br/>T = k·ω²<br/>φ = atan(Fv / (m·g))"]
-  D --> E["F = 4T·cos φ − m·g − b·v"]
-  E --> F["a = F / m"]
-  F --> G["v = v + a·Δt<br/>y = y + v·Δt<br/>t = t + Δt"]
-  G --> H{"y ≤ 0 ?"}
-  H -- "Sim" --> I[/"Mostrar «Aterrou» ou «Caiu»"/]
-  H -- "Não" --> J{"v ≈ 0 e a ≈ 0 ?"}
-  J -- "Sim" --> K[/"Mostrar «A pairar»"/]
-  J -- "Não" --> L[/"Mostrar «A subir» / «A descer»"/]
-  K --> M{"t < t_fim ?"}
-  L --> M
-  M -- "Sim (próximo Δt)" --> D
-  M -- "Não" --> N(["Fim"])
-  I --> N
-  classDef ok fill:#123326,stroke:#4ade80,color:#e8ecf8
-  classDef ko fill:#3a1620,stroke:#ff7b7b,color:#e8ecf8
-  classDef dec fill:#0f2a33,stroke:#3dd6ff,color:#e8ecf8
-  class K ok
-  class I ko
-  class H,J,M dec`;
+const FLUXOGRAMA = {
+  nos: [
+    { id: 'A', tipo: 'inicio', texto: 'Início', linha: 0 },
+    { id: 'B', tipo: 'io', texto: 'Ler m, potência, Fv', linha: 1 },
+    { id: 'C', tipo: 'proc', texto: 't = 0 ; y = 5 ; v = 0\nΔt = 1/60 s', linha: 2 },
+    { id: 'D', tipo: 'proc', texto: 'ω = potência · ωmax\nT = k·ω²  ;  φ = atan(Fv / m·g)', linha: 3 },
+    { id: 'E', tipo: 'proc', texto: 'F = 4T·cos φ − m·g − b·v\na = F / m', linha: 4 },
+    { id: 'F', tipo: 'proc', texto: 'v = v + a·Δt\ny = y + v·Δt  ;  t = t + Δt', linha: 5 },
+    { id: 'G', tipo: 'dec', texto: 'y ≤ 0 ?', linha: 6 },
+    { id: 'H', tipo: 'io', texto: 'Mostrar\n«Aterrou» ou «Caiu»', linha: 7, col: -1, estilo: 'erro' },
+    { id: 'J', tipo: 'io', texto: 'Mostrar «A pairar» (v ≈ 0 e a ≈ 0)\nou «A subir» / «A descer»', linha: 7, estilo: 'ok' },
+    { id: 'K', tipo: 'dec', texto: 't < t_fim ?', linha: 8 },
+    { id: 'L', tipo: 'fim', texto: 'Fim', linha: 9 },
+  ],
+  arestas: [
+    { de: 'A', para: 'B' }, { de: 'B', para: 'C' }, { de: 'C', para: 'D' }, { de: 'D', para: 'E' },
+    { de: 'E', para: 'F' }, { de: 'F', para: 'G' },
+    { de: 'G', para: 'H', rotulo: 'Sim' }, { de: 'G', para: 'J', rotulo: 'Não' },
+    { de: 'J', para: 'K' }, { de: 'K', para: 'D', rotulo: 'Sim', volta: 'direita' },
+    { de: 'K', para: 'L', rotulo: 'Não' }, { de: 'H', para: 'L' },
+  ],
+};
 
 let fluxoDesenhado = false;
 ui.iniciarSeparadores(document.querySelector('.tabs-wrap'), (tab) => {
