@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Física em Movimento · Parkour, drones e colisões</title>
+  <meta name="description" content="Três simuladores interativos de Física: saltos de parkour entre prédios, drones a pairar e colisões entre carros num videojogo.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/sims/home.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="Física em Movimento: página inicial" aria-current="page">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#131a30"/><path d="M5 24 Q16 -2 27 24" fill="none" stroke="#3dd6ff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 4"/><circle cx="5" cy="24" r="3" fill="#ff8a3d"/><circle cx="27" cy="24" r="3" fill="#ff4d6d"/></svg>
+        <span class="brand-text">Física em Movimento</span>
+      </a>
+      <nav class="nav-links" aria-label="Tópicos">
+        <a href="parkour.html" data-t="parkour">Parkour</a>
+        <a href="drone.html" data-t="drone">Drone</a>
+        <a href="colisao.html" data-t="colisao">Colisão</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Trabalho de Física · Universidade Lusófona</p>
+      <h1>Física em Movimento</h1>
+      <p class="lead">Três situações reais, três leis da física. Mete os valores, carrega em <strong>Simular</strong> e vê as contas a acontecer.</p>
+    </section>
+
+    <section class="topic-cards" aria-label="Tópicos">
+      <a class="topic-card" data-t="parkour" href="parkour.html">
+        <canvas data-anim="parkour" aria-hidden="true"></canvas>
+        <div class="topic-card-body">
+          <span class="num">Tópico 1</span>
+          <h2>Saltos de parkour entre edifícios</h2>
+          <p>Chega ao outro telhado ou cai no vão? Velocidade, ângulo e alturas decidem.</p>
+          <span class="law">Lançamento de projétil · y(t) = h₁ + v₀ sin θ · t − ½gt²</span>
+          <span class="go">Abrir simulador <span>→</span></span>
+        </div>
+      </a>
+      <a class="topic-card" data-t="drone" href="drone.html">
+        <canvas data-anim="drone" aria-hidden="true"></canvas>
+        <div class="topic-card-body">
+          <span class="num">Tópico 2</span>
+          <h2>Drones: como ficam parados no ar</h2>
+          <p>Controla os motores em tempo real e encontra o ponto em que a força iguala o peso.</p>
+          <span class="law">2.ª lei de Newton · 4T = m·g · método de Euler</span>
+          <span class="go">Abrir simulador <span>→</span></span>
+        </div>
+      </a>
+      <a class="topic-card" data-t="colisao" href="colisao.html">
+        <canvas data-anim="colisao" aria-hidden="true"></canvas>
+        <div class="topic-card-body">
+          <span class="num">Tópico 3</span>
+          <h2>Colisão entre dois carros num videojogo</h2>
+          <p>Um game loop a sério: mover, detetar a colisão e resolver com a física.</p>
+          <span class="law">Conservação do momento · m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂'</span>
+          <span class="go">Abrir simulador <span>→</span></span>
+        </div>
+      </a>
+    </section>
+
+    <section class="features" aria-label="O que tem cada tópico">
+      <div class="card feature"><div class="ic" aria-hidden="true">🎮</div><b>Simulador</b><span>animação interativa</span></div>
+      <div class="card feature"><div class="ic" aria-hidden="true">🧮</div><b>Contas</b><span>passo a passo, com os teus números</span></div>
+      <div class="card feature"><div class="ic" aria-hidden="true">🔀</div><b>Fluxograma</b><span>e pseudo-código</span></div>
+      <div class="card feature"><div class="ic" aria-hidden="true">✅</div><b>Validação</b><span>3 casos fisicamente coerentes</span></div>
+      <div class="card feature"><div class="ic" aria-hidden="true">🏆</div><b>Desafio</b><span>modo jogo</span></div>
+    </section>
+
+    <section class="card group" aria-labelledby="titulo-grupo">
+      <h2 id="titulo-grupo">Grupo</h2>
+      <!-- EDITAR AQUI: os nomes dos elementos do grupo (um por linha) -->
+      <ul class="names">
+        <li>Nome do aluno 1</li>
+        <li>Nome do aluno 2</li>
+        <li>Nome do aluno 3</li>
+      </ul>
+      <p class="small muted" style="margin: var(--s-4) 0 0">Física · Universidade Lusófona · 2026/27</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">Física em Movimento · Feito com HTML, CSS e JavaScript (Canvas 2D), sem frameworks</footer>
+</body>
+</html>
